@@ -1,0 +1,6 @@
+{
+  "name": "DIPs Computers - Fee Management",
+  "description": "Complete professional educational institute management software for DIPs Computers, featuring student management, fee collection, SMS alerts, and financial reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

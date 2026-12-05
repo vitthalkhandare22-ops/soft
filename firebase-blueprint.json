@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Represents a student in the institute",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "dob": { "type": "string" },
+        "village": { "type": "string" },
+        "course": { "type": "string" },
+        "referralName": { "type": "string" },
+        "totalFees": { "type": "number" },
+        "paidFees": { "type": "number" },
+        "pendingFees": { "type": "number" },
+        "installmentAmount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "admissionDate": { "type": "string" },
+        "address": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "mobile", "course", "totalFees"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Represents a fee payment transaction",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "amount": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["Cash", "UPI", "Card"] },
+        "receiptNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "remainingFees": { "type": "number" }
+      },
+      "required": ["studentId", "amount", "paymentMode", "receiptNumber"]
+    },
+    "SMSLog": {
+      "title": "SMS Log",
+      "description": "History of SMS alerts sent",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["Payment", "Reminder"] },
+        "status": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["studentId", "mobile", "message"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Application user with roles",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["Admin", "Accountant"] },
+        "name": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Represents a student admission enquiry",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "village": { "type": "string" },
+        "course": { "type": "string" },
+        "referralName": { "type": "string" },
+        "enquiryDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "converted"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "mobile", "course"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Collection of students"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Collection of payments"
+    },
+    "/sms_logs/{logId}": {
+      "schema": "SMSLog",
+      "description": "Collection of SMS logs"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of app users and their roles"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": "Enquiry",
+      "description": "Collection of admission enquiries"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (request.auth.token.email == 'vitthalkhandare22@gmail.com' || hasRole('Admin'));
+    }
+
+    function isAccountant() {
+      return hasRole('Accountant');
+    }
+
+    function isStaff() {
+      return isAdmin() || isAccountant();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION HELPERS ---
+
+    function isValidUser(data) {
+      return data.email is string && data.role in ['Admin', 'Accountant'];
+    }
+
+    function isValidStudent(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 &&
+             data.totalFees is number && data.totalFees >= 0 &&
+             data.pendingFees is number &&
+             data.paidFees is number &&
+             data.course is string;
+    }
+
+    // Checking of fields that doesn't trigger strict validation size checks unless it's present
+    function isValidPayment(data) {
+      return data.studentId is string && isValidId(data.studentId) &&
+             data.amount is number && data.amount > 0 &&
+             data.paymentMode in ['Cash', 'UPI', 'Card'] &&
+             data.receiptNumber is string;
+    }
+
+    function isValidSMSLog(data) {
+      return data.studentId is string &&
+             data.mobile is string && data.mobile.size() >= 10 &&
+             data.message is string && data.message.size() > 0;
+    }
+
+    function isValidEnquiry(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 &&
+             data.course is string &&
+             data.status in ['pending', 'converted'];
+    }
+
+    // --- RULES ---
+
+    // Global Safety Net (default deny catch-all)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == userId && 
+                      (incoming().role == 'Accountant' || (incoming().role == 'Admin' && request.auth.token.email == 'vitthalkhandare22@gmail.com'));
+      allow update: if isAdmin(); // Only admins can change roles
+    }
+
+    // Students Collection
+    match /students/{studentId} {
+      allow get, list: if isStaff();
+      allow create: if isStaff() && isValidStudent(incoming());
+      allow update: if isStaff() && isValidStudent(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'mobile', 'dob', 'village', 'course', 'referralName', 
+          'totalFees', 'pendingFees', 'paidFees', 'installmentAmount', 
+          'dueDate', 'admissionDate', 'address', 'photoUrl', 'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Payments Collection
+    match /payments/{paymentId} {
+      allow get, list: if isStaff();
+      allow create: if isStaff() && isValidPayment(incoming());
+      allow update: if isAdmin(); // Usually payments shouldn't be updated, only by Admin if error
+      allow delete: if isAdmin();
+    }
+
+    // SMS Logs Collection
+    match /sms_logs/{logId} {
+      allow get, list: if isStaff();
+      allow create: if isStaff() && isValidSMSLog(incoming());
+    }
+
+    // Enquiries Collection
+    match /enquiries/{enquiryId} {
+      allow get, list: if isStaff();
+      allow create: if isStaff() && isValidEnquiry(incoming());
+      allow update: if isStaff() && isValidEnquiry(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'mobile', 'village', 'course', 'referralName', 'enquiryDate', 'status', 'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}
