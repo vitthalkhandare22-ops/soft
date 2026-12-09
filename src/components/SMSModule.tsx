@@ -4,11 +4,9 @@ import { db } from '../lib/firebase';
 import { motion } from 'motion/react';
 import { 
   MessageSquare, 
-  Send, 
   History, 
   CheckCircle2, 
-  XCircle,
-  ExternalLink
+  XCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -61,7 +59,7 @@ export default function SMSModule() {
               key={log.id}
               className="p-6 hover:bg-slate-50/50 transition-colors flex items-start gap-4"
             >
-              <div className={`p-3 rounded-2xl shrink-0 ${log.type === 'Payment' ? 'bg-emerald-50' : 'bg-rose-5'}`}>
+              <div className={`p-3 rounded-2xl shrink-0 ${log.type === 'Payment' ? 'bg-emerald-50' : 'bg-rose-50'}`}>
                 {log.type === 'Payment' ? (
                   <CheckCircle2 className={`w-6 h-6 ${log.status === 'success' ? 'text-emerald-500' : 'text-slate-400'}`} />
                 ) : (
@@ -101,39 +99,22 @@ export default function SMSModule() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-rose-50/50 p-8 rounded-2xl border border-rose-100 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform select-none">
-            <ExternalLink className="w-24 h-24 text-rose-600" />
-          </div>
-          <h4 className="text-lg font-bold mb-1 text-rose-700">Fast2SMS Gateway Integration</h4>
-          <p className="text-slate-500 text-xs mb-6 leading-relaxed">Currently using Bulk V2 route for transaction alerts and pending fee reminders at DIPS ERP.</p>
-          <a 
-            href="https://www.fast2sms.com/dashboard/home" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-rose-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-rose-500 transition-all shadow-md shadow-rose-600/10 text-xs cursor-pointer"
-          >
-            Go to FAST2SMS Gateway <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
-          <h4 className="text-base font-bold text-slate-800 mb-3">ERP Template Guidelines</h4>
-          <ul className="space-y-2.5 text-xs text-slate-500">
-            <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
-              Keep messages under 160 characters to avoid multiple fast2sms counts.
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
-              Include institute name "DIPs Computers" prefix to satisfy compliance rules.
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
-              Personalize with students exact name, registered mobile, and invoice status.
-            </li>
-          </ul>
-        </div>
+      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+        <h4 className="text-base font-bold text-slate-800 mb-3">ERP Template Guidelines</h4>
+        <ul className="space-y-2.5 text-xs text-slate-500">
+          <li className="flex items-start gap-2.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
+            Keep messages under 160 characters to avoid multiple SMS segments.
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
+            Include institute name "DIPs Computers" prefix to satisfy compliance rules.
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 mt-1.5 shrink-0"></span>
+            Personalize with students exact name, registered mobile, and invoice status.
+          </li>
+        </ul>
       </div>
     </div>
   );

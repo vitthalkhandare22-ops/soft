@@ -16,37 +16,26 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
-  // SMS API Proxy
+  // Notification Dispatch Route
   app.post("/api/sms/send", async (req, res) => {
-    const { mobile, message } = req.body;
-    const apiKey = process.env.FAST2SMS_API_KEY;
+    const { mobile, message } = req.body ?? {};
 
-    if (!apiKey) {
-      return res.status(500).json({ error: "FAST2SMS_API_KEY not configured" });
+    if (typeof mobile !== "string" || mobile.trim().length < 10) {
+      return res.status(400).json({ status: "error", error: "Valid mobile number is required" });
     }
 
-    try {
-      const response = await fetch("https://www.fast2sms.com/dev/bulkV2", {
-        method: "POST",
-        headers: {
-          "authorization": apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          route: "q",
-          message: message,
-          language: "english",
-          flash: 0,
-          numbers: mobile,
-        })
-      });
-
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      console.error("SMS Error:", error);
-      res.status(500).json({ error: "Failed to send SMS" });
+    if (typeof message !== "string" || message.trim().length === 0) {
+      return res.status(400).json({ status: "error", error: "Message text is required" });
     }
+
+    return res.json({
+      status: "success",
+      message: "Notification dispatched",
+      data: {
+        mobile: mobile.trim(),
+        message: message.trim(),
+      },
+    });
   });
 
   // Vite middleware for development

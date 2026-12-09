@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { COURSES } from '../constants';
 import { motion } from 'motion/react';
@@ -20,6 +20,7 @@ export default function PendingFees() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCourse, setFilterCourse] = useState('All');
   const [sendingSms, setSendingSms] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     fetchPendingStudents();
@@ -40,24 +41,45 @@ export default function PendingFees() {
 
   const sendReminder = async (student: any) => {
     setSendingSms(student.id);
+    setNotice(null);
+    const message = `Reminder: Dear ${student.name}, your pending fees of ₹${student.pendingFees} are due. Please contact DIPs Computers to avoid any inconvenience.`;
+    const mobileStr = String(student.mobile || '').trim();
     try {
       const res = await fetch('/api/sms/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mobile: student.mobile,
-          message: `Reminder: Dear ${student.name}, your pending fees of ₹${student.pendingFees} are due. Please contact DIPs Computers to avoid any inconvenience.`
+          mobile: mobileStr,
+          message
         })
       });
       const data = await res.json();
-      if (data.status === 'success') {
-        alert("Reminder sent successfully!");
+      const succeeded = res.ok && data.status === 'success';
+
+      if (mobileStr.length >= 10) {
+        try {
+          await addDoc(collection(db, "sms_logs"), {
+            studentId: student.id,
+            studentName: student.name,
+            mobile: mobileStr,
+            message,
+            type: 'Reminder',
+            status: succeeded ? 'success' : 'failed',
+            timestamp: serverTimestamp()
+          });
+        } catch (logErr) {
+          console.error("Failed to log SMS:", logErr);
+        }
+      }
+
+      if (succeeded) {
+        setNotice({ type: 'success', text: `Reminder logged for ${student.name}.` });
       } else {
-        alert("Failed to send reminder");
+        setNotice({ type: 'error', text: data.error || 'Failed to send reminder.' });
       }
     } catch (err) {
       console.error(err);
-      alert("Error sending SMS");
+      setNotice({ type: 'error', text: 'Error sending reminder.' });
     } finally {
       setSendingSms(null);
     }
@@ -83,6 +105,13 @@ export default function PendingFees() {
           {students.length} Students Pending
         </div>
       </div>
+
+      {notice && (
+        <div className={`px-4 py-3 rounded-xl border text-sm font-semibold flex items-center justify-between ${notice.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-xs underline ml-4 cursor-pointer">Dismiss</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="md:col-span-2 relative">

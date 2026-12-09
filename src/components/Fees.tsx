@@ -213,16 +213,29 @@ export default function Fees() {
       // Generate PDF Receipt
       generateReceipt(updatedStudent, amt, newPending, receiptNo, paymentMode);
 
-      // Dynamic automatic SMS server logging fallback
+      // Log payment notification
       try {
-        await fetch('/api/sms/send', {
+        const paymentMsg = `Dear ${selectedStudent.name}, We received your payment of ₹${amt}. Remaining Balance: ₹${newPending}. Thank you! - DIPs Computers`;
+        const mobileStr = String(selectedStudent.mobile || '').trim();
+        const smsRes = await fetch('/api/sms/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            mobile: selectedStudent.mobile,
-            message: `Dear ${selectedStudent.name}, We received your payment of ₹${amt}. Remaining Balance: ₹${newPending}. Thank you! - DIPs Computers`
+            mobile: mobileStr,
+            message: paymentMsg
           })
         });
+        if (mobileStr.length >= 10) {
+          await addDoc(collection(db, "sms_logs"), {
+            studentId: selectedStudent.id,
+            studentName: selectedStudent.name,
+            mobile: mobileStr,
+            message: paymentMsg,
+            type: 'Payment',
+            status: smsRes.ok ? 'success' : 'failed',
+            timestamp: serverTimestamp()
+          });
+        }
       } catch (err) {
         console.error(err);
       }

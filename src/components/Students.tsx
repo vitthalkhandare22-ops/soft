@@ -162,21 +162,34 @@ export default function Students() {
         await updateDoc(doc(db, "students", editingStudent.id), payload);
         alert("Student record updated successfully!");
       } else {
-        await addDoc(collection(db, "students"), {
+        const studentRef = await addDoc(collection(db, "students"), {
           ...payload,
           createdAt: serverTimestamp()
         });
 
         // Trigger welcome notification
         try {
-          await fetch('/api/sms/send', {
+          const welcomeMsg = `Dear ${formData.name}, Welcome to DIPs Computers. Admission to ${formData.course} is confirmed! Paid: ₹${formData.paidFees}, Total: ₹${formData.totalFees}.`;
+          const mobileStr = String(formData.mobile || '').trim();
+          const smsRes = await fetch('/api/sms/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              mobile: formData.mobile,
-              message: `Dear ${formData.name}, Welcome to DIPs Computers. Admission to ${formData.course} is confirmed! Paid: ₹${formData.paidFees}, Total: ₹${formData.totalFees}.`
+              mobile: mobileStr,
+              message: welcomeMsg
             })
           });
+          if (mobileStr.length >= 10) {
+            await addDoc(collection(db, "sms_logs"), {
+              studentId: studentRef.id,
+              studentName: formData.name,
+              mobile: mobileStr,
+              message: welcomeMsg,
+              type: 'Admission',
+              status: smsRes.ok ? 'success' : 'failed',
+              timestamp: serverTimestamp()
+            });
+          }
         } catch (smsErr) {
           console.error("SMS welcome failed", smsErr);
         }

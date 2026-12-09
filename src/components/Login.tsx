@@ -1,19 +1,51 @@
 import { useState } from 'react';
-import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { motion } from 'motion/react';
-import { LogIn, GraduationCap, XCircle } from 'lucide-react';
+import { XCircle, ExternalLink, RefreshCw } from 'lucide-react';
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export default function Login() {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code?: string; message: string } | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
-  const handleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (err: any) {
-      setError(err.message);
-    }
+  const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+
+  const handleLogin = () => {
+    if (signingIn) return;
+    setError(null);
+    setSigningIn(true);
+
+    // Invoke signInWithPopup synchronously inside the click handler to preserve the user gesture
+    signInWithPopup(auth, googleProvider)
+      .catch((err: any) => {
+        const code = err?.code || '';
+        if (code === 'auth/popup-blocked') {
+          setError({
+            code,
+            message: isInIframe
+              ? 'Your browser blocked the Google sign-in popup inside the preview frame. Allow popups for this site or open the app in a new tab to sign in.'
+              : 'Your browser blocked the Google sign-in popup. Please allow popups for this site in your browser address bar, then click Try Again.'
+          });
+        } else if (code === 'auth/popup-closed-by-user') {
+          setError({
+            code,
+            message: 'Sign-in window was closed before completing login. Click below to try again.'
+          });
+        } else if (code === 'auth/cancelled-popup-request') {
+          setError(null);
+        } else {
+          setError({
+            code,
+            message: err?.message || 'Unable to sign in with Google. Please try again.'
+          });
+        }
+      })
+      .finally(() => {
+        setSigningIn(false);
+      });
   };
 
   return (
@@ -44,18 +76,42 @@ export default function Login() {
               }}
             />
           </div>
-          <h1 className="text-4xl font-black text-text-primary text-center tracking-tight serif italic italic">
+          <h1 className="text-4xl font-black text-text-primary text-center tracking-tight serif italic">
             DIPs <span className="text-accent">Computers</span>
           </h1>
-          <p className="text-text-secondary text-center mt-2 font-medium uppercase tracking-[0.4em] text-[10px] font-black">
+          <p className="text-text-secondary text-center mt-2 uppercase tracking-[0.4em] text-[10px] font-black">
             Shirpur
           </p>
         </div>
 
         {error && (
-          <div className="bg-rose-500/10 text-rose-400 p-4 rounded-xl text-sm mb-6 border border-rose-500/20 flex items-center gap-2">
-            <XCircle className="w-4 h-4" />
-            {error}
+          <div className="bg-rose-500/10 text-rose-600 p-4 rounded-xl text-sm mb-6 border border-rose-500/20 space-y-3">
+            <div className="flex items-start gap-2">
+              <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error.message}</span>
+            </div>
+            {error.code === 'auth/popup-blocked' && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-rose-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-rose-500 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open in New Tab
+                </a>
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  disabled={signingIn}
+                  className="inline-flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Try Again
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -66,8 +122,10 @@ export default function Login() {
           </div>
 
           <button
+            type="button"
             onClick={handleLogin}
-            className="w-full flex items-center justify-center gap-4 bg-white text-black py-4 px-6 rounded-2xl font-bold text-lg hover:bg-slate-100 transition-all shadow-xl active:scale-95 group"
+            disabled={signingIn}
+            className="w-full flex items-center justify-center gap-4 bg-white text-black py-4 px-6 rounded-2xl font-bold text-lg hover:bg-slate-100 transition-all shadow-xl active:scale-95 group cursor-pointer disabled:opacity-60"
           >
             <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center border border-slate-200">
               <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -77,7 +135,7 @@ export default function Login() {
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.83c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
             </div>
-            Sign in with Google
+            {signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}
           </button>
 
           <p className="text-[10px] text-center text-text-secondary leading-relaxed px-4">

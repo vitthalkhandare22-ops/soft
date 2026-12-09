@@ -29,27 +29,36 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        // Fetch or create user document
-        const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-        if (userDoc.exists()) {
-          setUserRole(userDoc.data().role);
+      try {
+        if (currentUser) {
+          // Fetch or create user document
+          const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+          if (userDoc.exists()) {
+            setUserRole(userDoc.data().role);
+          } else {
+            // Default role for new sign-ups (or bootstrapped admin)
+            const role = currentUser.email === 'vitthalkhandare22@gmail.com' ? 'Admin' : 'Accountant';
+            await setDoc(doc(db, "users", currentUser.uid), {
+              email: currentUser.email,
+              name: currentUser.displayName,
+              role: role
+            });
+            setUserRole(role);
+          }
+          setUser(currentUser);
         } else {
-          // Default role for new sign-ups (or bootstrapped admin)
-          const role = currentUser.email === 'vitthalkhandare22@gmail.com' ? 'Admin' : 'Accountant';
-          await setDoc(doc(db, "users", currentUser.uid), {
-            email: currentUser.email,
-            name: currentUser.displayName,
-            role: role
-          });
-          setUserRole(role);
+          setUser(null);
+          setUserRole(null);
         }
-        setUser(currentUser);
-      } else {
-        setUser(null);
-        setUserRole(null);
+      } catch (err) {
+        console.error("Auth initialization error:", err);
+        if (currentUser) {
+          setUser(currentUser);
+          setUserRole(currentUser.email === 'vitthalkhandare22@gmail.com' ? 'Admin' : 'Accountant');
+        }
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
