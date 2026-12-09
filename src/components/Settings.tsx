@@ -146,7 +146,7 @@ export default function Settings() {
           <form onSubmit={handleSaveProfile} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               
-              <div className="space-y-1.5Col">
+              <div className="space-y-1.5">
                 <label className="text-xs font-black uppercase tracking-wider text-text-secondary flex items-center gap-1.5 mb-1">
                   <GraduationCap className="w-4 h-4 text-accent" /> Institute Logo Title
                 </label>

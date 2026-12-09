@@ -48,7 +48,7 @@
         "studentName": { "type": "string" },
         "mobile": { "type": "string" },
         "message": { "type": "string" },
-        "type": { "type": "string", "enum": ["Payment", "Reminder"] },
+        "type": { "type": "string", "enum": ["Payment", "Reminder", "Admission"] },
         "status": { "type": "string" },
         "timestamp": { "type": "string" }
       },
@@ -81,6 +81,33 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["name", "mobile", "course"]
+    },
+    "InstituteProfileSetting": {
+      "title": "Institute Profile Setting",
+      "description": "Institute branding, contact details, and ERP metadata stored at settings/profile",
+      "type": "object",
+      "properties": {
+        "instituteName": { "type": "string", "maxLength": 150 },
+        "directorName": { "type": "string", "maxLength": 150 },
+        "address": { "type": "string", "maxLength": 500 },
+        "email": { "type": "string", "maxLength": 150 },
+        "website": { "type": "string", "maxLength": 200 },
+        "phone1": { "type": "string", "maxLength": 30 },
+        "phone2": { "type": "string", "maxLength": 30 },
+        "systemName": { "type": "string", "maxLength": 150 },
+        "version": { "type": "string", "maxLength": 50 },
+        "logoUrl": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["instituteName", "directorName", "address", "email", "website", "phone1", "phone2", "systemName", "version", "logoUrl"]
+    },
+    "CoursesSetting": {
+      "title": "Courses Setting",
+      "description": "Catalog of available courses stored at settings/courses",
+      "type": "object",
+      "properties": {
+        "list": { "type": "array", "description": "List of course names (max 100 items)" }
+      },
+      "required": ["list"]
     }
   },
   "firestore": {
@@ -103,6 +130,10 @@
     "/enquiries/{enquiryId}": {
       "schema": "Enquiry",
       "description": "Collection of admission enquiries"
+    },
+    "/settings/{settingId}": {
+      "schema": "InstituteProfileSetting",
+      "description": "Application configuration documents (profile and courses)"
     }
   }
 }
